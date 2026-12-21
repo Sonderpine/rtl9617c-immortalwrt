@@ -56,9 +56,6 @@ luci-i18n-package-manager-zh-cn
 luci-compat
 luci-lua-runtime
 ucode-mod-lua
-!dnsmasq-full
-!dnsmasq_full_ipset
-dnsmasq
 ip-full
 luci-i18n-frpc-zh-cn
 luci-i18n-zerotier-zh-cn
@@ -143,3 +140,9 @@ rtl9617c-iptv-msd
 # 状态页温度挂件（rtl9617c_toys feed）
 # ---------------------------------------------------------------
 luci-app-rtl9617c-status-temp
+# 固化的第三方插件
+lucky
+luci-app-lucky
+luci-app-store
+luci-app-openclash
+dnsmasq-full
