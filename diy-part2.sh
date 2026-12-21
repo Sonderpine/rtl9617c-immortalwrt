@@ -56,6 +56,17 @@ else
 fi
 
 echo "=========================================="
+# ---------------------------------------------------------
+# 修复 iStore 依赖：新版 ImmortalWrt 已移除 libuci-lua，
+# 改用 luci-lua-runtime（提供同款 uci.lua），否则 iStore 会被 defconfig 剔除
+# ---------------------------------------------------------
+STORE_MK="feeds/istore/luci/luci-app-store/Makefile"
+if [ -f "$STORE_MK" ]; then
+  sed -i 's/+libuci-lua/+luci-lua-runtime/g' "$STORE_MK"
+  echo "✅ 已修正 iStore 依赖: libuci-lua -> luci-lua-runtime"
+else
+  echo "::warning::未找到 $STORE_MK，请检查 diy-part1.sh 的 istore feed 是否添加成功"
+fi
 echo "diy-part2.sh 完成"
 echo "=========================================="
 # ---------------------------------------------------------
