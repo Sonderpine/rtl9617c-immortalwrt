@@ -58,3 +58,23 @@ fi
 echo "=========================================="
 echo "diy-part2.sh 完成"
 echo "=========================================="
+# ---------------------------------------------------------
+# 预置 OpenClash Meta 内核（刷机后不用再手动下载）
+# ---------------------------------------------------------
+if grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config; then
+  mkdir -p files/etc/openclash/core
+  if [ ! -s files/etc/openclash/core/clash_meta ]; then
+    echo "--- 下载 OpenClash Meta 内核 ---"
+    if curl -fsSL --max-time 300 \
+        "https://fastly.jsdelivr.net/gh/vernesong/OpenClash@core/master/meta/clash-linux-arm64.tar.gz" \
+        -o /tmp/clash_meta.tar.gz; then
+      tar -xzf /tmp/clash_meta.tar.gz -C /tmp
+      mv -f /tmp/clash files/etc/openclash/core/clash_meta
+      chmod 755 files/etc/openclash/core/clash_meta
+      echo "✅ 内核已预置: $(du -h files/etc/openclash/core/clash_meta | cut -f1)"
+    else
+      echo "::warning::内核下载失败，刷机后需手动放入 /etc/openclash/core/clash_meta"
+    fi
+    rm -f /tmp/clash_meta.tar.gz /tmp/clash
+  fi
+fi
