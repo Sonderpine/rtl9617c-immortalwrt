@@ -6,7 +6,8 @@
 #
 #   1) 时区 Asia/Shanghai (CST-8)
 #   2) 校验 files/www/iptv.m3u8 是否被带入（只校验，不生成）
-#   3) 修复 iStore 依赖链以适配 ImmortalWrt 主线（libuci-lua / script-utils 均已移除）
+#   3) 修正 iStore 依赖：luci-app-store 的 libuci-lua 换成 luci-lua-runtime
+#      （taskd 的 script-utils 必须保留：taskd.sh 里调用了 script 命令，源码树里也有该包）
 #
 
 set -euo pipefail
@@ -39,12 +40,15 @@ else
 fi
 
 # ---------------------------------------------------------
-# 3. 修复 iStore 依赖链（ImmortalWrt 主线已移除 libuci-lua 和 script-utils）
-#    - luci-app-store: libuci-lua -> luci-lua-runtime（提供同款 uci.lua）
-#    - taskd: 去掉 script-utils（主线无此包，taskd 实际不依赖它）
+# 3. 处理 iStore 依赖链
+#    - luci-app-store: libuci-lua -> luci-lua-runtime
+#      （iStore 的 Lua 代码用的是 luci.model.uci / nixio，由 luci-lua-runtime 提供；
+#        新版 luci.mk 本来也会自动加这个依赖）
+#    - taskd: 保留 +script-utils（taskd.sh 里执行了 `script -efqc ...`，
+#      而 package/utils/util-linux 仍然提供 script-utils 包）
 # ---------------------------------------------------------
 echo "------------------------------------------"
-echo "修复 iStore 依赖链"
+echo "处理 iStore 依赖链"
 echo "------------------------------------------"
 
 STORE_MK="feeds/istore/luci/luci-app-store/Makefile"
@@ -60,10 +64,7 @@ else
 fi
 
 if [ -f "$TASKD_MK" ]; then
-  echo "修改前 taskd: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
-  sed -i 's/+script-utils //g' "$TASKD_MK"
-  echo "修改后 taskd: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
-  echo "✅ taskd 依赖已修正"
+  echo "✅ taskd 依赖（保留 script-utils，不做修改）: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
 else
   echo "::error::未找到 $TASKD_MK —— iStore feed 没有正确拉取！"
 fi
