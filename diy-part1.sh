@@ -253,9 +253,9 @@ fi
 ADD_ZEROTIER_LUCI=true  # luci-app-zerotier（若上游 feeds 已用 immortalwrt/luci 则自动跳过防撞车）
 
 ADD_PASSWALL2=false     # luci-app-passwall2
-ADD_OPENCLASH=false     # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢
+ADD_OPENCLASH=true     # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢
 ADD_MOSDNS=false        # luci-app-mosdns
-ADD_LUCKY=false         # luci-app-lucky（DDNS + socat）
+ADD_LUCKY=true         # luci-app-lucky（DDNS + socat）
 
 USES_IMMORTAL_LUCI=false
 if [ -f feeds.conf.default ] && grep -qi 'immortalwrt/luci' feeds.conf.default; then
@@ -331,7 +331,16 @@ if [ "$ADD_MOSDNS" = "true" ]; then
   rm -rf "$MD_TMP"
 fi
 
+# ---------------------------------------------------------
+# iStore 软件中心（必须在 feeds update 之前追加）
+# ---------------------------------------------------------
+if ! grep -q 'src-git istore ' feeds.conf.default; then
+  echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf.default
+  echo "✅ 已追加 iStore feed"
+fi
+
 # --- lucky ---
+
 if [ "$ADD_LUCKY" = "true" ]; then
   clone https://github.com/sirpdboy/luci-app-lucky "$PKG_DIR/luci-app-lucky" main
 fi
