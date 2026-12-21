@@ -342,11 +342,11 @@ fi
 # --- lucky ---
 
 if [ "$ADD_LUCKY" = "true" ]; then
-  clone https://github.com/sirpdboy/luci-app-lucky "$PKG_DIR/luci-app-lucky" main
+  clone https://github.com/gdy666/luci-app-lucky "$PKG_DIR/luci-app-lucky" main
+  # 自检：目录结构没变 + 版本必须是 3.x，否则直接报错停止
+  ...
+  echo "✅ lucky 已是 3.x 官方包: $LUCKY_VER"
 fi
-
-# ---------------------------------------------------------
-# 校验：默认开启的插件必须拉到，否则 defconfig 会静默剔除
 # ---------------------------------------------------------
 if [ "$USES_IMMORTAL_LUCI" != "true" ]; then
   if [ "$ADD_ZEROTIER_LUCI" = "true" ] && [ ! -f "$PKG_DIR/luci-app-zerotier/Makefile" ]; then
