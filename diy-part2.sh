@@ -6,7 +6,7 @@
 #
 #   1) 时区 Asia/Shanghai (CST-8)
 #   2) 校验 files/www/iptv.m3u8 是否被带入（只校验，不生成）
-#   3) 修复 iStore 依赖：libuci-lua -> luci-lua-runtime
+#   3) 修复 iStore 依赖链以适配 ImmortalWrt 主线（libuci-lua / script-utils 均已移除）
 #
 
 set -euo pipefail
@@ -39,30 +39,33 @@ else
 fi
 
 # ---------------------------------------------------------
-# 3. 修复 iStore 依赖（新版 ImmortalWrt 已移除 libuci-lua）
-#    luci-lua-runtime 提供同款 luasrc/model/uci.lua，可替代
+# 3. 修复 iStore 依赖链（ImmortalWrt 主线已移除 libuci-lua 和 script-utils）
+#    - luci-app-store: libuci-lua -> luci-lua-runtime（提供同款 uci.lua）
+#    - taskd: 去掉 script-utils（主线无此包，taskd 实际不依赖它）
 # ---------------------------------------------------------
 echo "------------------------------------------"
-echo "修复 iStore 依赖"
+echo "修复 iStore 依赖链"
 echo "------------------------------------------"
 
 STORE_MK="feeds/istore/luci/luci-app-store/Makefile"
+TASKD_MK="feeds/istore/luci/taskd/Makefile"
 
 if [ -f "$STORE_MK" ]; then
-  echo "找到 iStore Makefile: $STORE_MK"
-  echo "修改前: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
-  if grep -q 'libuci-lua' "$STORE_MK"; then
-    sed -i 's/+libuci-lua/+luci-lua-runtime/g' "$STORE_MK"
-    echo "修改后: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
-    echo "✅ 已修正 iStore 依赖: libuci-lua -> luci-lua-runtime"
-  else
-    echo "✅ iStore 依赖已是新版本，无需修改"
-  fi
+  echo "修改前 luci-app-store: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
+  sed -i 's/+libuci-lua/+luci-lua-runtime/g' "$STORE_MK"
+  echo "修改后 luci-app-store: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
+  echo "✅ luci-app-store 依赖已修正"
 else
   echo "::error::未找到 $STORE_MK —— iStore feed 没有正确拉取！"
-  echo "::error::请检查 diy-part1.sh 里是否添加了 src-git istore 那一段"
-  echo "feeds 目录内容:"
-  ls -la feeds/ 2>/dev/null || true
+fi
+
+if [ -f "$TASKD_MK" ]; then
+  echo "修改前 taskd: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
+  sed -i 's/+script-utils //g' "$TASKD_MK"
+  echo "修改后 taskd: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
+  echo "✅ taskd 依赖已修正"
+else
+  echo "::error::未找到 $TASKD_MK —— iStore feed 没有正确拉取！"
 fi
 
 echo "=========================================="
