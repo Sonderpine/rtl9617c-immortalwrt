@@ -1,0 +1,51 @@
+name: 自动同步上游并编译
+
+on:
+  schedule:
+    # 每天北京时间 03:00（UTC 19:00）自动执行一次
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # 需要 push 合并后的 master
+  actions: write    # 需要触发 openwrt-builder.yml
+
+concurrency:
+  group: auto-sync-build
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 检出本仓库 master
+        uses: actions/checkout@v5
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: 合并上游最新源码
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/crysister/rtl9617c-immortalwrt.git
+          git fetch upstream master
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "上游没有新提交，跳过合并"
+          else
+            echo "发现上游新提交，开始合并："
+            git log --oneline HEAD..upstream/master | head -20
+            # -X ours：上游与本 fork 的自定义文件（diy-part1.sh / configs/taurus.config /
+            # required-packages.txt / openwrt-builder.yml / auto-build.yml）冲突时保留本 fork 版本，
+            # 其余驱动、DTS、target 等文件照常拉取上游最新内容。
+            git merge --no-edit -X ours upstream/master
+            git push origin HEAD:master
+            echo "✅ 已把上游更新合并进 master"
+          fi
+
+      - name: 触发固件编译
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run openwrt-builder.yml --ref master
+          echo "✅ 已触发固件编译（构建时会自动拉取最新的 lucky / istore / OpenClash）"
