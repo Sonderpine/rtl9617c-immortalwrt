@@ -47,9 +47,6 @@ luci-i18n-package-manager-zh-cn
 luci-compat
 luci-lua-runtime
 ucode-mod-lua
-!dnsmasq-full
-!dnsmasq_full_ipset
-dnsmasq
 ip-full
 luci-i18n-frpc-zh-cn
 luci-i18n-zerotier-zh-cn
@@ -125,3 +122,12 @@ kmod-ovpn-backports
 # 注：主包由 workflow 的 rtl9617c_iptv_v2 开关选择；WITH_RTP2HTTPD 固定关闭。
 # ---------------------------------------------------------------
 !luci-app-rtl9617c-iptv-v2_WITH_RTP2HTTPD
+
+# ---------------------------------------------------------------
+# 本 fork 固化的第三方插件（lucky 3.5.0 + iStore + OpenClash）
+# ---------------------------------------------------------------
+lucky
+luci-app-lucky
+luci-app-store
+luci-app-openclash
+dnsmasq-full
