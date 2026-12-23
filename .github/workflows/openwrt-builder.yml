@@ -259,10 +259,11 @@ jobs:
 
     - name: Load custom feeds
       env:
-        ADD_OPENCLASH: ${{ github.event.inputs.openclash || 'false' }}
+        # 本 fork 固化了 OpenClash 和 lucky 3.5.0：不要在这里传 ADD_OPENCLASH=false /
+        # ADD_LUCKY=false，否则会覆盖 diy-part1.sh 里的默认值 true，导致 lucky 源码
+        # 根本没被克隆，defconfig 静默剔除 lucky / luci-app-lucky（校验关键包失败）。
         ADD_PASSWALL2: ${{ github.event.inputs.passwall2 || 'false' }}
         ADD_MOSDNS: ${{ github.event.inputs.mosdns || 'false' }}
-        ADD_LUCKY: ${{ github.event.inputs.lucky || 'false' }}
         ADD_FTTR: ${{ github.event.inputs.rtl9617c_fttr || 'true' }}
         ADD_FXS: ${{ github.event.inputs.rtl9617c_fxs || 'true' }}
       run: |
