@@ -6,14 +6,9 @@
 #
 #   1) 时区 Asia/Shanghai (CST-8)
 #   2) 校验 files/www/iptv.m3u8 是否被带入（只校验，不生成）
+#   3) 修正 iStore 依赖：luci-app-store 的 libuci-lua 换成 luci-lua-runtime
+#      （taskd 的 script-utils 必须保留：taskd.sh 里调用了 script 命令，源码树里也有该包）
 #
-# 本仓库原则：**除下面这两项，其余全部保持 ponwrt 上游默认**。
-#   - 不改默认 LAN 地址（上游 192.168.1.1）
-#   - 不改主机名（上游 OpenWrt）
-#   - 不改主题（ponwrt 用 ImmortalWrt 的 luci feeds，默认已是 argon）
-#   - 不加固件版本后缀（保持上游 DISTRIB_DESCRIPTION 原样）
-#
-# 想改其中任何一项时，在对应位置显式加回改写逻辑即可。
 
 set -euo pipefail
 
@@ -21,10 +16,6 @@ echo "=========================================="
 echo "默认值定制：时区 (diy-part2.sh)"
 echo "=========================================="
 
-# ---------------------------------------------------------
-# 1. 修改 config_generate 的默认值（首次开机生成的 /etc/config/system）
-#   只动时区，LAN / 主机名等保持上游。
-# ---------------------------------------------------------
 CFG="package/base-files/files/bin/config_generate"
 
 if [ -f "$CFG" ]; then
@@ -35,13 +26,6 @@ else
   echo "::warning::未找到 $CFG，跳过默认值修改"
 fi
 
-# ---------------------------------------------------------
-# 2. 校验 IPTV 列表已随 files/ 带入
-#    workflow 在上一步已执行 `mv files openwrt/files`，OpenWrt 构建系统会把
-#    files/ 的内容原样覆盖进 rootfs。这里只做存在性与内容校验，出问题早报错。
-#    → 最终固件里的路径：/www/iptv.m3u8
-#    → 访问地址：http://192.168.1.1/iptv.m3u8
-# ---------------------------------------------------------
 IPTV="files/www/iptv.m3u8"
 
 if [ -f "$IPTV" ]; then
@@ -53,6 +37,36 @@ if [ -f "$IPTV" ]; then
   fi
 else
   echo "::warning::files/www/iptv.m3u8 不存在，固件将不含 IPTV 列表"
+fi
+
+# ---------------------------------------------------------
+# 3. 处理 iStore 依赖链
+#    - luci-app-store: libuci-lua -> luci-lua-runtime
+#      （iStore 的 Lua 代码用的是 luci.model.uci / nixio，由 luci-lua-runtime 提供；
+#        新版 luci.mk 本来也会自动加这个依赖）
+#    - taskd: 保留 +script-utils（taskd.sh 里执行了 `script -efqc ...`，
+#      而 package/utils/util-linux 仍然提供 script-utils 包）
+# ---------------------------------------------------------
+echo "------------------------------------------"
+echo "处理 iStore 依赖链"
+echo "------------------------------------------"
+
+STORE_MK="feeds/istore/luci/luci-app-store/Makefile"
+TASKD_MK="feeds/istore/luci/taskd/Makefile"
+
+if [ -f "$STORE_MK" ]; then
+  echo "修改前 luci-app-store: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
+  sed -i 's/+libuci-lua/+luci-lua-runtime/g' "$STORE_MK"
+  echo "修改后 luci-app-store: $(grep '^LUCI_DEPENDS' "$STORE_MK" || true)"
+  echo "✅ luci-app-store 依赖已修正"
+else
+  echo "::error::未找到 $STORE_MK —— iStore feed 没有正确拉取！"
+fi
+
+if [ -f "$TASKD_MK" ]; then
+  echo "✅ taskd 依赖（保留 script-utils，不做修改）: $(grep '^[[:space:]]*DEPENDS' "$TASKD_MK" || true)"
+else
+  echo "::error::未找到 $TASKD_MK —— iStore feed 没有正确拉取！"
 fi
 
 echo "=========================================="
