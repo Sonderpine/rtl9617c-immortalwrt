@@ -276,9 +276,9 @@ fi
 ADD_ZEROTIER_LUCI="${ADD_ZEROTIER_LUCI:-true}"  # luci-app-zerotier（若上游 feeds 已用 immortalwrt/luci 则自动跳过防撞车）
 
 ADD_PASSWALL2="${ADD_PASSWALL2:-false}"   # luci-app-passwall2
-ADD_OPENCLASH="${ADD_OPENCLASH:-false}"   # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢
+ADD_OPENCLASH="${ADD_OPENCLASH:-true}"    # luci-app-openclash ⚠ 依赖 Ruby/Rust，编译极慢（本 fork 默认开启）
 ADD_MOSDNS="${ADD_MOSDNS:-false}"         # luci-app-mosdns
-ADD_LUCKY="${ADD_LUCKY:-false}"           # luci-app-lucky（DDNS + 反向代理）
+ADD_LUCKY="${ADD_LUCKY:-true}"            # luci-app-lucky（DDNS + 反向代理，本 fork 默认开启）
 
 USES_IMMORTAL_LUCI=false
 if [ -f feeds.conf.default ] && grep -qi 'immortalwrt/luci' feeds.conf.default; then
@@ -368,16 +368,34 @@ if [ "$ADD_MOSDNS" = "true" ]; then
   rm -rf "$MD_TMP"
 fi
 
+# ---------------------------------------------------------
+# iStore 软件中心（必须在 feeds update 之前追加）
+# ---------------------------------------------------------
+if ! grep -q 'src-git istore ' feeds.conf.default; then
+  echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf.default
+  echo "✅ 已追加 iStore feed"
+fi
+
 # --- lucky ---
+# 官方仓库 gdy666/luci-app-lucky（main）：lucky/Makefile=3.5.0 + luci-app-lucky/Makefile=3.0.x
+# 上游的 sirpdboy/luci-app-lucky 已停更、写死 2.27.2，本 fork 改用官方源。
 if [ "$ADD_LUCKY" = "true" ]; then
-  if ! clone https://github.com/sirpdboy/luci-app-lucky "$PKG_DIR/luci-app-lucky" main; then
-    echo "::error::luci-app-lucky 拉取失败"
+  if ! clone https://github.com/gdy666/luci-app-lucky "$PKG_DIR/luci-app-lucky" main; then
+    echo "::error::lucky 官方仓库拉取失败"
     exit 1
   fi
-  if [ ! -f "$PKG_DIR/luci-app-lucky/luci-app-lucky/Makefile" ] && [ ! -f "$PKG_DIR/luci-app-lucky/Makefile" ]; then
-    echo "::error::luci-app-lucky 目录结构不符（缺少 luci-app-lucky/Makefile）"
+  LUCKY_CORE_MK="$PKG_DIR/luci-app-lucky/lucky/Makefile"
+  LUCKY_LUCI_MK="$PKG_DIR/luci-app-lucky/luci-app-lucky/Makefile"
+  if [ ! -f "$LUCKY_CORE_MK" ] || [ ! -f "$LUCKY_LUCI_MK" ]; then
+    echo "::error::gdy666/luci-app-lucky 结构不符：缺少 lucky/Makefile 或 luci-app-lucky/Makefile"
     exit 1
   fi
+  LUCKY_VER="$(sed -n 's/^PKG_VERSION:=//p' "$LUCKY_CORE_MK" | head -1)"
+  echo "ℹ️  lucky 内核包版本: ${LUCKY_VER:-未知}"
+  case "$LUCKY_VER" in
+    3.*) echo "✅ lucky 已是 3.x 官方包: $LUCKY_VER" ;;
+    *) echo "::error::lucky 版本不是 3.x（当前: ${LUCKY_VER:-空}），请检查官方仓库"; exit 1 ;;
+  esac
 fi
 
 # ---------------------------------------------------------
